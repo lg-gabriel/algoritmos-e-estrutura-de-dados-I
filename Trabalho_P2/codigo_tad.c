@@ -1,207 +1,77 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    char nome[50];
+    int camisa;
+    int idade;
+    char posicao[30];
+    int gols;
+    int assistencias;
+    int participacoes;
+} Jogador;
+
+typedef struct No {
+    Jogador dados;
+    struct No *proximo;
+} No;
+
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void lerString(char *destino, int tamanho) {
+    fgets(destino, tamanho, stdin);
+    destino[strcspn(destino, "\n")] = '\0';
+}
 
 int main() {
-    int idade[100];
-    int gols[100];
-    int camisa[100];
-    int quantidade = 0;
+    No *listaJogadores = NULL;
     int opcao;
 
     do {
         printf("\n========================================\n");
-        printf("        REGISTRO DE JOGADORES        \n");
+        printf("        REGISTRO DE JOGADORES           \n");
         printf("========================================\n");
         printf("1 - Adicionar um jogador\n");
         printf("2 - Mostrar jogadores cadastrados\n");
         printf("3 - Buscar um jogador\n");
         printf("4 - Remover um jogador\n");
         printf("5 - Alterar informacoes de um jogador\n");
+        printf("6 - Ver ranque de artilharia do time\n");
         printf("0 - Sair\n");
         printf("Escolha: ");
         scanf("%d", &opcao);
+        limparBuffer();
 
         switch (opcao) {
             case 1:
-                if (quantidade < 100) {
-                    int novaCamisa;
-                    int existe = 0;
-
-                    printf("Digite o numero da camisa: ");
-                    scanf("%d", &novaCamisa);
-
-                    for (int i = 0; i < quantidade; i++) {
-                        if (camisa[i] == novaCamisa) {
-                        existe = 1;
-                        break;
-                        }
-                    }
-
-                    if (existe == 1) {
-                        printf("Erro! Ja existe um jogador com esse numero de camisa.\n");
-                    } else {
-                        printf("Digite a idade do jogador: ");
-                        scanf("%d", &idade[quantidade]);
-
-                        printf("Digite a quantidade de gols: ");
-                        scanf("%d", &gols[quantidade]);
-
-                        camisa[quantidade] = novaCamisa;
-                        quantidade++;
-
-                        printf("Jogador cadastrado com sucesso!\n");
-                    }
-                } else {
-                    printf("Limite de jogadores atingido!\n");
-                }
-
+                cadastrarJogador(&listaJogadores);
                 break;
-
             case 2:
-                if (quantidade == 0) {
-                    printf("Nenhum jogador cadastrado!\n");
-                } else {
-                    for (int i = 0; i < quantidade; i++) {
-                        printf("\n---------------------------------------\n");
-                        printf("Jogador %d\n", i + 1);
-                        printf("Idade: %d\n", idade[i]);
-                        printf("Quantidade de gols: %d\n", gols[i]);
-                        printf("Numero da camisa: %d\n", camisa[i]);
-                    }
-                }
+                mostrarJogadores(listaJogadores);
                 break;
-
             case 3:
-                if (quantidade == 0) {
-                    printf("Nenhum jogador cadastrado!\n");
-                } else {
-                    int numero;
-                    int encontrado = 0;
-
-                    printf("Digite o numero da camisa do jogador: ");
-                    scanf("%d", &numero);
-
-                    for (int i = 0; i < quantidade; i++) {
-                        if (camisa[i] == numero) {
-                            printf("\n-------------------------------------\n");
-                            printf("Jogador encontrado!\n");
-                            printf("Idade: %d\n", idade[i]);
-                            printf("Quantidade de gols: %d\n", gols[i]);
-                            printf("Numero da camisa: %d\n", camisa[i]);
-
-                            encontrado = 1;
-                            break;
-                        }
-                    }
-
-                    if (encontrado == 0) {
-                        printf("Jogador nao encontrado!\n");
-                    }
-                }
+                buscarJogador(listaJogadores);
                 break;
-
             case 4:
-                if (quantidade == 0) {
-                    printf("Nenhum jogador cadastrado!\n");
-                } else {
-                    int posicao = -1;
-                    int desejado;
-
-                    printf("Digite o numero da camisa do jogador que deseja remover:\n");
-                    scanf("%d", &desejado);
-
-                    for (int i = 0; i < quantidade; i++) {
-                        if (camisa[i] == desejado) {
-                            posicao = i;
-                            break;
-                        }
-                    }
-
-                    if (posicao == -1) {
-                        printf("Jogador nao encontrado!\n");
-                    } else {
-                        for (int i = posicao; i < quantidade - 1; i++) {
-                            idade[i] = idade[i + 1];
-                            gols[i] = gols[i + 1];
-                            camisa[i] = camisa[i + 1];
-                        }
-
-                        quantidade--;
-
-                        printf("Jogador removido com sucesso!\n");
-                    }
-                }
+                removerJogador(&listaJogadores);
                 break;
-
             case 5:
-                if (quantidade == 0) {
-                    printf("Nenhum jogador cadastrado!\n");
-                } else {
-                    int numero;
-                    int encontrado = 0;
-
-                    printf("\nNumeros de camisas cadastradas:\n");
-
-                    for (int i = 0; i < quantidade; i++) {
-                        printf("%d\n", camisa[i]);
-                    }
-
-                    printf("\nDigite o numero da camisa do jogador que deseja alterar: ");
-                    scanf("%d", &numero);
-
-                    for (int i = 0; i < quantidade; i++) {
-                        if (camisa[i] == numero) {
-                            encontrado = 1;
-
-                            printf("\nJogador encontrado!\n");
-                            printf("Idade atual: %d\n", idade[i]);
-                            printf("Quantidade de gols atual: %d\n", gols[i]);
-                            printf("Numero da camisa atual: %d\n", camisa[i]);
-
-                            int novaCamisa;
-                            int existe = 0;
-
-                            printf("\nDigite o novo numero da camisa: ");
-                            scanf("%d", &novaCamisa);
-
-                            for (int j = 0; j < quantidade; j++) {
-                                if (j != i && camisa[j] == novaCamisa) {
-                                    existe = 1;
-                                    break;
-                                }
-                            }
-
-                            if (existe == 1) {
-                                printf("Erro! Esse numero de camisa ja pertence a outro jogador.\n");
-                            } else {
-                                printf("Digite a nova idade: ");
-                                scanf("%d", &idade[i]);
-
-                                printf("Digite a nova quantidade de gols: ");
-                                scanf("%d", &gols[i]);
-
-                                camisa[i] = novaCamisa;
-
-                                printf("Informacoes alteradas com sucesso!\n");
-                            }
-
-                            break;
-                        }
-                    }
-
-                    if (encontrado == 0) {
-                        printf("Jogador nao encontrado!\n");
-                    }
-                }
+                alterarJogador(&listaJogadores);
                 break;
-
+            case 6:
+                mostrarArtilheiro(listaJogadores);
+                break;
             case 0:
-                printf("Encerrando o sistema...\n");
+                liberarLista(&listaJogadores);
+                printf("Memoria liberada. Encerrando o sistema...\n");
                 break;
-
             default:
                 printf("Opcao invalida!\n");
         }
-
     } while (opcao != 0);
 
     return 0;
