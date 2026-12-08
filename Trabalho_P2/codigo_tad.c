@@ -23,10 +23,22 @@ void limparBuffer() {
     int c;
     while ((c = getchar()) != '\n' && c != EOF);
 }
+static void encerrarPorFimDeEntrada(void) {
+    printf("\nEntrada encerrada. Finalizando o programa.\n");
+    exit(EXIT_FAILURE);
+}
 
 void lerString(char *destino, int tamanho) {
-    fgets(destino, tamanho, stdin);
-    destino[strcspn(destino, "\n")] = '\0';
+    if (fgets(destino, tamanho, stdin) == NULL) {
+        encerrarPorFimDeEntrada();
+    }
+
+    char *quebra = strchr(destino, '\n');
+    if (quebra != NULL) {
+        *quebra = '\0';
+    } else if (!feof(stdin)) {
+        limparBuffer(); 
+    }
 }
 
 static int lerInteiro(const char *mensagem, int min, int max) {
@@ -36,32 +48,26 @@ static int lerInteiro(const char *mensagem, int min, int max) {
     for (;;) {
         printf("%s", mensagem);
         if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+            encerrarPorFimDeEntrada();
+        }
+
+        if (strchr(buffer, '\n') == NULL && !feof(stdin)) {
+            limparBuffer();
+            printf("Entrada invalida! Digite apenas numeros inteiros.\n");
             continue;
         }
+
         valor = strtol(buffer, &fim, 10);
-        /* Aceita apenas se houve conversao e o valor esta no intervalo. */
         if (fim == buffer || (*fim != '\n' && *fim != '\0')) {
             printf("Entrada invalida! Digite apenas numeros inteiros.\n");
             continue;
         }
+
         if (valor < min || valor > max) {
             printf("Valor fora do intervalo [%d, %d]. Tente novamente.\n", min, max);
             continue;
         }
         return (int)valor;
-    }
-}
-
-void selecionarPosicao(char *destino) {
-    int opcaoPosicao = lerInteiro(
-        "Selecione a posicao do jogador (1-ATA, 2-MEI, 3-DEF, 4-GL): ", 1, 4
-    );
-
-    switch (opcaoPosicao) {
-        case 1: strcpy(destino, "ATA"); break;
-        case 2: strcpy(destino, "MEI"); break;
-        case 3: strcpy(destino, "DEF"); break;
-        case 4: strcpy(destino, "GL");  break;
     }
 }
 
@@ -101,29 +107,6 @@ void inserirOrdenado(No **lista, Jogador novoJogador) {
 
     novoNo->proximo = atual->proximo;
     atual->proximo = novoNo;
-}
-
-int removerNoPorCamisa(No **lista, int camisa) {
-    if (*lista == NULL) return 0;
-
-    No *atual = *lista;
-    No *anterior = NULL;
-
-    while (atual != NULL && atual->dados.camisa != camisa) {
-        anterior = atual;
-        atual = atual->proximo;
-    }
-
-    if (atual == NULL) return 0;
-
-    if (anterior == NULL) {
-        *lista = atual->proximo;
-    } else {
-        anterior->proximo = atual->proximo;
-    }
-
-    free(atual);
-    return 1;
 }
 
 /* --- Funcionalidades implementadas --- */
@@ -213,8 +196,6 @@ void mostrarJogadores(No *lista) {
     }
 }
 
-/* --- BUSCAR JOGADOR --- */
-
 void buscarJogador(No *lista) {
 
     if (lista == NULL) {
@@ -235,8 +216,6 @@ void buscarJogador(No *lista) {
         exibirJogador(encontrado->dados);
     }
 }
-
-/* --- REMOVER JOGADOR --- */
 
 void removerJogador(No **lista) {
 
@@ -322,13 +301,32 @@ void alterarJogador(No **lista) {
                 } else {
                     Jogador atualizado = alvo->dados;
                     atualizado.camisa = novaCamisa;
-                    removerNoPorCamisa(lista, alvo->dados.camisa);
+
+                    /* Remove o no atual (mesma logica de removerJogador); ele sempre existe,
+                       pois alvo foi encontrado na lista acima. */
+                    No *atual = *lista;
+                    No *anterior = NULL;
+
+                    while (atual != NULL && atual->dados.camisa != alvo->dados.camisa) {
+                        anterior = atual;
+                        atual = atual->proximo;
+                    }
+
+                    if (anterior == NULL) {
+                        *lista = atual->proximo;
+                    } else {
+                        anterior->proximo = atual->proximo;
+                    }
+
+                    free(atual);
+
                     inserirOrdenado(lista, atualizado);
                     alvo = buscarNoPorCamisa(*lista, novaCamisa);
                     printf("Numero da camisa alterado com sucesso!\n");
                 }
                 break;
             }
+
             case 2:
                 printf("Digite o novo nome do jogador: ");
                 lerString(alvo->dados.nome, sizeof(alvo->dados.nome));
@@ -340,10 +338,20 @@ void alterarJogador(No **lista) {
                 printf("Idade alterada com sucesso!\n");
                 break;
 
-            case 4:
-                selecionarPosicao(alvo->dados.posicao);
+            case 4: {
+                int opcaoPosicao = lerInteiro(
+                    "Selecione a posicao do jogador (1-ATA, 2-MEI, 3-DEF, 4-GL): ", 1, 4
+                );
+
+                switch (opcaoPosicao) {
+                    case 1: strcpy(alvo->dados.posicao, "ATA"); break;
+                    case 2: strcpy(alvo->dados.posicao, "MEI"); break;
+                    case 3: strcpy(alvo->dados.posicao, "DEF"); break;
+                    case 4: strcpy(alvo->dados.posicao, "GL");  break;
+                }
                 printf("Posicao alterada com sucesso!\n");
                 break;
+            }
 
             case 5:
                 alvo->dados.gols = lerInteiro("Digite a nova quantidade de gols: ", 0, 9999);
@@ -364,19 +372,30 @@ void alterarJogador(No **lista) {
     } while (opcaoCampo != 0);
 }
 
+static int compararArtilharia(const void *a, const void *b) {
+    const No *na = *(No * const *)a;
+    const No *nb = *(No * const *)b;
+
+    if (na->dados.gols != nb->dados.gols) {
+        return nb->dados.gols - na->dados.gols;
+    }
+    if (na->dados.participacoes != nb->dados.participacoes) {
+        return nb->dados.participacoes - na->dados.participacoes;
+    }
+    return na->dados.camisa - nb->dados.camisa;
+}
+
 void mostrarArtilheiro(No *lista) {
     if (lista == NULL) {
         printf("Nenhum jogador cadastrado!\n");
         return;
     }
 
-    // 1. Conta quantos jogadores existem na lista
     int total = 0;
     for (No *atual = lista; atual != NULL; atual = atual->proximo) {
         total++;
     }
 
-    // 2. Cria um vetor auxiliar de ponteiros para nao alterar a ordem original da lista
     No **ranking = (No **)malloc(total * sizeof(No *));
     if (ranking == NULL) {
         printf("Erro de alocacao de memoria!\n");
@@ -388,27 +407,8 @@ void mostrarArtilheiro(No *lista) {
         ranking[idx++] = atual;
     }
 
-    // 3. Ordena o vetor por gols (decrescente) e desempata por participacoes (decrescente)
-    for (int i = 0; i < total - 1; i++) {
-        int melhor = i;
-        for (int j = i + 1; j < total; j++) {
-            int maisGols = ranking[j]->dados.gols > ranking[melhor]->dados.gols;
-            int empateGolsMaisPart =
-                (ranking[j]->dados.gols == ranking[melhor]->dados.gols) &&
-                (ranking[j]->dados.participacoes > ranking[melhor]->dados.participacoes);
+    qsort(ranking, total, sizeof(No *), compararArtilharia);
 
-            if (maisGols || empateGolsMaisPart) {
-                melhor = j;
-            }
-        }
-        if (melhor != i) {
-            No *temp = ranking[i];
-            ranking[i] = ranking[melhor];
-            ranking[melhor] = temp;
-        }
-    }
-
-    // 4. Exibe o Top 5 (ou todos, se houver menos de 5 cadastrados)
     int limite = (total < 5) ? total : 5;
 
     printf("\n========================================\n");
@@ -419,6 +419,8 @@ void mostrarArtilheiro(No *lista) {
         printf("%do - %s (Camisa %d | %s) -> %d gols | %d assist. | %d participacoes\n",
                i + 1, j.nome, j.camisa, j.posicao, j.gols, j.assistencias, j.participacoes);
     }
+
+    free(ranking);
 }
 
 void liberarLista(No **lista) {
@@ -449,7 +451,6 @@ int main() {
         printf("6 - Ver ranque de artilharia do time\n");
         printf("0 - Sair\n");
         opcao = lerInteiro("Escolha: ", 0, 6);
-        limparBuffer();
 
         switch (opcao) {
             case 1:
