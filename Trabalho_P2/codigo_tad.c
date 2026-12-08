@@ -177,14 +177,66 @@ void mostrarJogadores(No *lista) {
     }
 }
 
-/* --- Stubs: a implementar pelo restante do grupo --- */
+/* --- BUSCAR JOGADOR --- */
 
 void buscarJogador(No *lista) {
-    (void)lista;
+
+    if (lista == NULL) {
+        printf("Nenhum jogador cadastrado!\n");
+        return;
+    }
+
+    int numero;
+
+    numero = lerInteiro("Digite o numero da camisa do jogador: ", 1, 999);
+
+    No *encontrado = buscarNoPorCamisa(lista, numero);
+
+    if (encontrado == NULL) {
+        printf("Jogador nao encontrado!\n");
+    } else {
+        printf("\nJogador encontrado!");
+        exibirJogador(encontrado->dados);
+    }
 }
 
+/* --- REMOVER JOGADOR --- */
+
 void removerJogador(No **lista) {
-    (void)lista;
+
+    if (*lista == NULL) {
+        printf("Nenhum jogador cadastrado!\n");
+        return;
+    }
+
+    int numero;
+
+    numero = lerInteiro(
+        "Digite o numero da camisa do jogador que deseja remover: ", 1, 999
+    );
+
+    No *atual = *lista;
+    No *anterior = NULL;
+
+    while (atual != NULL && atual->dados.camisa != numero) {
+        anterior = atual;
+        atual = atual->proximo;
+    }
+
+    if (atual == NULL) {
+        printf("Jogador nao encontrado!\n");
+        return;
+    }
+
+    if (anterior == NULL) {
+        *lista = atual->proximo;
+    } else {
+        anterior->proximo = atual->proximo;
+    }
+
+    free(atual);
+
+    printf("Jogador removido com sucesso!\n");
 }
 
 void alterarJogador(No **lista) {
