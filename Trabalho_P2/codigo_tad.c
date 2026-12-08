@@ -224,7 +224,7 @@ void buscarJogador(No *lista) {
 
     int numero;
 
-    numero = lerInteiro("Digite o numero da camisa do jogador: ", 1, 999);
+    numero = lerInteiro("Digite o numero da camisa do jogador: ", 1, 99);
 
     No *encontrado = buscarNoPorCamisa(lista, numero);
 
@@ -248,7 +248,7 @@ void removerJogador(No **lista) {
     int numero;
 
     numero = lerInteiro(
-        "Digite o numero da camisa do jogador que deseja remover: ", 1, 999
+        "Digite o numero da camisa do jogador que deseja remover: ", 1, 99
     );
 
     No *atual = *lista;
@@ -288,7 +288,7 @@ void alterarJogador(No **lista) {
     printf("\n");
 
     int camisaAtual = lerInteiro(
-        "Digite o numero da camisa do jogador que deseja alterar: ", 1, 999
+        "Digite o numero da camisa do jogador que deseja alterar: ", 1, 99
     );
 
     No *alvo = buscarNoPorCamisa(*lista, camisaAtual);
@@ -314,7 +314,7 @@ void alterarJogador(No **lista) {
 
         switch (opcaoCampo) {
             case 1: {
-                int novaCamisa = lerInteiro("Digite o novo numero da camisa: ", 1, 999);
+                int novaCamisa = lerInteiro("Digite o novo numero da camisa: ", 1, 99);
                 if (novaCamisa == alvo->dados.camisa) {
                     printf("O jogador ja possui esse numero de camisa.\n");
                 } else if (buscarNoPorCamisa(*lista, novaCamisa) != NULL) {
@@ -448,8 +448,7 @@ int main() {
         printf("5 - Alterar informacoes de um jogador\n");
         printf("6 - Ver ranque de artilharia do time\n");
         printf("0 - Sair\n");
-        printf("Escolha: ");
-        scanf("%d", &opcao);
+        opcao = lerInteiro("Escolha: ", 0, 6);
         limparBuffer();
 
         switch (opcao) {
