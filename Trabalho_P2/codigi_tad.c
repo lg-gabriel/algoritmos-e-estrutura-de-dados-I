@@ -1,0 +1,341 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    char nome[50];
+    int camisa;
+    int idade;
+    char posicao[30];
+    int gols;
+    int assistencias;
+    int participacoes;
+} Jogador;
+
+typedef struct No {
+    Jogador dados;
+    struct No *proximo;
+} No;
+
+/* --- Funcoes auxiliares de entrada --- */
+
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void lerString(char *destino, int tamanho) {
+    fgets(destino, tamanho, stdin);
+    destino[strcspn(destino, "\n")] = '\0';
+}
+
+static int lerInteiro(const char *mensagem, int min, int max) {
+    char buffer[128];
+    char *fim;
+    long valor;
+
+    for (;;) {
+        printf("%s", mensagem);
+
+        if (fgets(buffer, sizeof(buffer), stdin) == NULL) {
+            continue;
+        }
+
+        valor = strtol(buffer, &fim, 10);
+
+        if (fim == buffer || (*fim != '\n' && *fim != '\0')) {
+            printf("Entrada invalida! Digite apenas numeros inteiros.\n");
+            continue;
+        }
+
+        if (valor < min || valor > max) {
+            printf("Valor fora do intervalo [%d, %d]. Tente novamente.\n", min, max);
+            continue;
+        }
+
+        return (int)valor;
+    }
+}
+
+/* --- Operacoes da Estrutura de Dados --- */
+
+No* buscarNoPorCamisa(No *lista, int camisa) {
+    No *atual = lista;
+
+    while (atual != NULL) {
+        if (atual->dados.camisa == camisa) {
+            return atual;
+        }
+
+        atual = atual->proximo;
+    }
+
+    return NULL;
+}
+
+void inserirOrdenado(No **lista, Jogador novoJogador) {
+    No *novoNo = (No *)malloc(sizeof(No));
+
+    if (novoNo == NULL) {
+        printf("Erro de alocacao de memoria!\n");
+        return;
+    }
+
+    novoNo->dados = novoJogador;
+    novoNo->proximo = NULL;
+
+    if (*lista == NULL || novoJogador.camisa < (*lista)->dados.camisa) {
+        novoNo->proximo = *lista;
+        *lista = novoNo;
+        return;
+    }
+
+    No *atual = *lista;
+
+    while (atual->proximo != NULL &&
+           atual->proximo->dados.camisa < novoJogador.camisa) {
+        atual = atual->proximo;
+    }
+
+    novoNo->proximo = atual->proximo;
+    atual->proximo = novoNo;
+}
+
+/* --- Funcionalidades implementadas --- */
+
+void exibirJogador(Jogador j) {
+    printf("\n---------------------------------------\n");
+    printf("Camisa: %d | Nome: %s\n", j.camisa, j.nome);
+    printf("Idade: %d anos | Posicao: %s\n", j.idade, j.posicao);
+    printf("Gols: %d | Assistencias: %d | Participacoes em gols: %d\n",
+           j.gols, j.assistencias, j.participacoes);
+}
+
+void cadastrarJogador(No **lista) {
+    Jogador novo;
+
+    novo.camisa = lerInteiro("Digite o numero da camisa: ", 1, 999);
+
+    if (buscarNoPorCamisa(*lista, novo.camisa) != NULL) {
+        printf("Erro! Ja existe um jogador com esse numero de camisa.\n");
+        return;
+    }
+
+    printf("Digite o nome do jogador: ");
+    lerString(novo.nome, sizeof(novo.nome));
+
+    novo.idade = lerInteiro("Digite a idade do jogador: ", 10, 100);
+
+    int opcaoPosicao;
+
+    opcaoPosicao = lerInteiro(
+        "Selecione a posicao do jogador (1-ATA, 2-MEI, 3-DEF, 4-GL): ", 1, 4
+    );
+
+    switch (opcaoPosicao) {
+        case 1:
+            strcpy(novo.posicao, "ATA");
+            break;
+        case 2:
+            strcpy(novo.posicao, "MEI");
+            break;
+        case 3:
+            strcpy(novo.posicao, "DEF");
+            break;
+        case 4:
+            strcpy(novo.posicao, "GL");
+            break;
+    }
+
+    novo.gols = lerInteiro("Digite a quantidade de gols: ", 0, 9999);
+    novo.assistencias = lerInteiro("Digite a quantidade de assistencias: ", 0, 9999);
+
+    novo.participacoes = novo.gols + novo.assistencias;
+
+    inserirOrdenado(lista, novo);
+
+    printf("Jogador cadastrado com sucesso!\n");
+}
+
+void mostrarJogadores(No *lista) {
+    if (lista == NULL) {
+        printf("Nenhum jogador cadastrado!\n");
+        return;
+    }
+
+    int opcaoPosicao = lerInteiro(
+        "Selecione a posicao que deseja visualizar (1-ATA, 2-MEI, 3-DEF, 4-GL, 5-Todos): ",
+        1, 5
+    );
+
+    char filtro[30];
+
+    switch (opcaoPosicao) {
+        case 1: strcpy(filtro, "ATA"); break;
+        case 2: strcpy(filtro, "MEI"); break;
+        case 3: strcpy(filtro, "DEF"); break;
+        case 4: strcpy(filtro, "GL"); break;
+        case 5: filtro[0] = '\0'; break;
+    }
+
+    int encontrados = 0;
+    No *atual = lista;
+
+    while (atual != NULL) {
+        if (filtro[0] == '\0' ||
+            strcmp(atual->dados.posicao, filtro) == 0) {
+
+            exibirJogador(atual->dados);
+            encontrados++;
+        }
+
+        atual = atual->proximo;
+    }
+
+    if (encontrados == 0) {
+        printf("Nenhum jogador cadastrado nessa posicao.\n");
+    }
+}
+
+/* --- BUSCAR JOGADOR --- */
+
+void buscarJogador(No *lista) {
+
+    if (lista == NULL) {
+        printf("Nenhum jogador cadastrado!\n");
+        return;
+    }
+
+    int numero;
+
+    numero = lerInteiro("Digite o numero da camisa do jogador: ", 1, 999);
+
+    No *encontrado = buscarNoPorCamisa(lista, numero);
+
+    if (encontrado == NULL) {
+        printf("Jogador nao encontrado!\n");
+    } else {
+        printf("\nJogador encontrado!");
+        exibirJogador(encontrado->dados);
+    }
+}
+
+/* --- REMOVER JOGADOR --- */
+
+void removerJogador(No **lista) {
+
+    if (*lista == NULL) {
+        printf("Nenhum jogador cadastrado!\n");
+        return;
+    }
+
+    int numero;
+
+    numero = lerInteiro(
+        "Digite o numero da camisa do jogador que deseja remover: ", 1, 999
+    );
+
+    No *atual = *lista;
+    No *anterior = NULL;
+
+    // Procura o jogador na lista
+    while (atual != NULL && atual->dados.camisa != numero) {
+        anterior = atual;
+        atual = atual->proximo;
+    }
+
+    // Verifica se o jogador foi encontrado
+    if (atual == NULL) {
+        printf("Jogador nao encontrado!\n");
+        return;
+    }
+
+    // Se o jogador estiver no inicio da lista
+    if (anterior == NULL) {
+        *lista = atual->proximo;
+    } else {
+        // Se estiver no meio ou no final da lista
+        anterior->proximo = atual->proximo;
+    }
+
+    // Libera a memoria do no removido
+    free(atual);
+
+    printf("Jogador removido com sucesso!\n");
+}
+
+/* --- Stubs: a implementar pelo restante do grupo --- */
+
+void alterarJogador(No **lista) {
+    (void)lista;
+}
+
+void mostrarArtilheiro(No *lista) {
+    (void)lista;
+}
+
+void liberarLista(No **lista) {
+    (void)lista;
+}
+
+/* --- Menu Principal --- */
+
+int main() {
+    No *listaJogadores = NULL;
+    int opcao;
+
+    do {
+        printf("\n========================================\n");
+        printf("        REGISTRO DE JOGADORES           \n");
+        printf("========================================\n");
+        printf("1 - Adicionar um jogador\n");
+        printf("2 - Mostrar jogadores cadastrados\n");
+        printf("3 - Buscar um jogador\n");
+        printf("4 - Remover um jogador\n");
+        printf("5 - Alterar informacoes de um jogador\n");
+        printf("6 - Ver artilheiro do time\n");
+        printf("0 - Sair\n");
+        printf("Escolha: ");
+
+        scanf("%d", &opcao);
+        limparBuffer();
+
+        switch (opcao) {
+            case 1:
+                cadastrarJogador(&listaJogadores);
+                break;
+
+            case 2:
+                mostrarJogadores(listaJogadores);
+                break;
+
+            case 3:
+                buscarJogador(listaJogadores);
+                break;
+
+            case 4:
+                removerJogador(&listaJogadores);
+                break;
+
+            case 5:
+                alterarJogador(&listaJogadores);
+                break;
+
+            case 6:
+                mostrarArtilheiro(listaJogadores);
+                break;
+
+            case 0:
+                liberarLista(&listaJogadores);
+                printf("Memoria liberada. Encerrando o sistema...\n");
+                break;
+
+            default:
+                printf("Opcao invalida!\n");
+        }
+
+    } while (opcao != 0);
+
+    return 0;
+}
