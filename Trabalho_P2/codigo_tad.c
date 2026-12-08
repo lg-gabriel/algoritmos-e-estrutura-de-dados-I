@@ -214,7 +214,7 @@ int main() {
         printf("3 - Buscar um jogador\n");
         printf("4 - Remover um jogador\n");
         printf("5 - Alterar informacoes de um jogador\n");
-        printf("6 - Ver artilheiro do time\n");
+        printf("6 - Ver ranque de artilharia do time\n");
         printf("0 - Sair\n");
         printf("Escolha: ");
         scanf("%d", &opcao);
